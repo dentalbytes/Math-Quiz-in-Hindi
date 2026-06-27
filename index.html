@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>हिंदी गणित क्विज़</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --primary:   #6c3fc5;
+      --primary-l: #8b5cf6;
+      --accent:    #f59e0b;
+      --correct:   #10b981;
+      --wrong:     #ef4444;
+      --bg:        #f5f3ff;
+      --card:      #ffffff;
+      --text:      #1e1b4b;
+      --muted:     #6b7280;
+    }
+
+    body {
+      font-family: 'Noto Sans Devanagari', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      color: var(--text);
+    }
+
+    /* ─── Header ─── */
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    header .badge {
+      display: inline-block;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      padding: 4px 14px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+    header h1 {
+      font-size: clamp(1.6rem, 4vw, 2.2rem);
+      font-weight: 700;
+      color: var(--primary);
+      line-height: 1.2;
+    }
+    header p {
+      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.95rem;
+    }
+
+    /* ─── Card ─── */
+    .card {
+      background: var(--card);
+      border-radius: 20px;
+      box-shadow: 0 8px 30px rgba(108, 63, 197, 0.12);
+      width: 100%;
+      max-width: 680px;
+      padding: 36px 40px;
+    }
+    @media (max-width: 520px) { .card { padding: 24px 20px; } }
+
+    /* ─── Progress bar ─── */
+    .progress-wrap {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 28px;
+    }
+    .progress-bar-bg {
+      flex: 1;
+      height: 8px;
+      background: #e9e3ff;
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--primary-l));
+      border-radius: 999px;
+      transition: width 0.4s ease;
+    }
+    .progress-label {
+      font-size: 0.82rem;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    /* ─── Timer ─── */
+    .timer {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--primary);
+      margin-bottom: 18px;
+    }
+    .timer svg { flex-shrink: 0; }
+    .timer.warn { color: var(--wrong); }
+
+    /* ─── Question ─── */
+    .question-num {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--primary-l);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 8px;
+    }
+    .question-text {
+      font-size: clamp(1.05rem, 2.5vw, 1.2rem);
+      font-weight: 600;
+      line-height: 1.55;
+      margin-bottom: 24px;
+      min-height: 60px;
+    }
+
+    /* ─── Options ─── */
+    .options { display: flex; flex-direction: column; gap: 12px; }
+
+    .option-btn {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: #f8f5ff;
+      border: 2px solid #e5deff;
+      border-radius: 12px;
+      padding: 14px 18px;
+      cursor: pointer;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 500;
+      color: var(--text);
+      text-align: left;
+      transition: all 0.18s ease;
+    }
+    .option-btn:hover:not(:disabled) {
+      border-color: var(--primary-l);
+      background: #ede9ff;
+      transform: translateY(-1px);
+    }
+    .option-btn .letter {
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 0.88rem;
+      font-weight: 700;
+      flex-shrink: 0;
+      transition: background 0.18s;
+    }
+    .option-btn.correct {
+      border-color: var(--correct);
+      background: #d1fae5;
+    }
+    .option-btn.correct .letter { background: var(--correct); }
+
+    .option-btn.wrong {
+      border-color: var(--wrong);
+      background: #fee2e2;
+    }
+    .option-btn.wrong .letter { background: var(--wrong); }
+
+    .option-btn:disabled { cursor: default; }
+
+    /* ─── Feedback ─── */
+    .feedback {
+      margin-top: 18px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: none;
+    }
+    .feedback.show { display: block; }
+    .feedback.correct { background: #d1fae5; color: #065f46; }
+    .feedback.wrong   { background: #fee2e2; color: #991b1b; }
+
+    /* ─── Next button ─── */
+    .next-btn {
+      display: none;
+      margin-top: 22px;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-l));
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .next-btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .next-btn.show { display: block; }
+
+    /* ─── Result screen ─── */
+    #result-screen { display: none; text-align: center; }
+    #result-screen.show { display: block; }
+
+    .score-ring {
+      width: 140px; height: 140px;
+      border-radius: 50%;
+      background: conic-gradient(var(--primary) var(--pct, 0%), #e5deff 0%);
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 20px;
+      box-shadow: 0 4px 20px rgba(108,63,197,0.2);
+    }
+    .score-ring-inner {
+      width: 110px; height: 110px;
+      background: var(--card);
+      border-radius: 50%;
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+    }
+    .score-ring-inner .score-num {
+      font-size: 2rem; font-weight: 700; color: var(--primary); line-height: 1;
+    }
+    .score-ring-inner .score-den {
+      font-size: 0.8rem; color: var(--muted); margin-top: 2px;
+    }
+
+    .result-title {
+      font-size: 1.4rem; font-weight: 700; color: var(--primary); margin-bottom: 6px;
+    }
+    .result-subtitle {
+      font-size: 0.95rem; color: var(--muted); margin-bottom: 28px;
+    }
+
+    /* Review */
+    .review { text-align: left; }
+    .review-item {
+      border: 1.5px solid #e5deff;
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+    }
+    .review-item.review-correct { border-color: var(--correct); background: #f0fdf9; }
+    .review-item.review-wrong   { border-color: var(--wrong);   background: #fff5f5; }
+    .review-item .r-q { font-size: 0.92rem; font-weight: 600; margin-bottom: 6px; }
+    .review-item .r-a { font-size: 0.85rem; color: var(--muted); }
+    .review-item .r-a span { font-weight: 600; }
+    .review-item .r-a .ok  { color: var(--correct); }
+    .review-item .r-a .err { color: var(--wrong); }
+
+    .restart-btn {
+      margin-top: 28px;
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-l));
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .restart-btn:hover { opacity: 0.9; }
+
+    /* ─── Intro screen ─── */
+    #intro-screen { text-align: center; }
+    .intro-icon { font-size: 3.5rem; margin-bottom: 12px; }
+    .intro-info {
+      display: flex;
+      justify-content: center;
+      gap: 28px;
+      margin: 20px 0 28px;
+      flex-wrap: wrap;
+    }
+    .intro-info-item {
+      display: flex; flex-direction: column; align-items: center; gap: 4px;
+    }
+    .intro-info-item .val { font-size: 1.5rem; font-weight: 700; color: var(--primary); }
+    .intro-info-item .lbl { font-size: 0.8rem; color: var(--muted); }
+    .start-btn {
+      padding: 14px 48px;
+      background: linear-gradient(135deg, var(--primary), var(--primary-l));
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 1.05rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s, opacity 0.18s;
+    }
+    .start-btn:hover { transform: translateY(-2px); opacity: 0.93; }
+
+    footer {
+      margin-top: 22px;
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="badge">📐 गणित क्विज़</div>
+  <h1>हिंदी गणित क्विज़</h1>
+  <p>सभी स्तरों के लिए · 10 प्रश्न · बहुविकल्पीय</p>
+</header>
+
+<div class="card">
+
+  <!-- ══ INTRO ══ -->
+  <div id="intro-screen">
+    <div class="intro-icon">🔢</div>
+    <p style="font-size:1rem;line-height:1.6;color:var(--muted)">
+      इस क्विज़ में आपसे <strong style="color:var(--text)">10 गणित के प्रश्न</strong> पूछे जाएंगे।<br>
+      प्रत्येक प्रश्न के लिए <strong style="color:var(--text)">30 सेकंड</strong> मिलेंगे।<br>
+      सही उत्तर चुनकर अगले प्रश्न पर जाएं।
+    </p>
+    <div class="intro-info">
+      <div class="intro-info-item"><span class="val">10</span><span class="lbl">प्रश्न</span></div>
+      <div class="intro-info-item"><span class="val">30s</span><span class="lbl">प्रति प्रश्न</span></div>
+      <div class="intro-info-item"><span class="val">MCQ</span><span class="lbl">प्रकार</span></div>
+    </div>
+    <button class="start-btn" onclick="startQuiz()">क्विज़ शुरू करें 🚀</button>
+  </div>
+
+  <!-- ══ QUIZ ══ -->
+  <div id="quiz-screen" style="display:none">
+    <div class="progress-wrap">
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <span class="progress-label" id="progress-label">0 / 10</span>
+    </div>
+
+    <div class="timer" id="timer">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>
+      </svg>
+      <span id="timer-text">30 सेकंड</span>
+    </div>
+
+    <div class="question-num" id="q-num">प्रश्न 1 / 10</div>
+    <div class="question-text" id="q-text"></div>
+
+    <div class="options" id="options"></div>
+
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn" onclick="nextQuestion()">अगला प्रश्न →</button>
+  </div>
+
+  <!-- ══ RESULT ══ -->
+  <div id="result-screen">
+    <div class="score-ring" id="score-ring">
+      <div class="score-ring-inner">
+        <span class="score-num" id="score-num">0</span>
+        <span class="score-den">/ 10</span>
+      </div>
+    </div>
+    <div class="result-title" id="result-title">शाबाश!</div>
+    <div class="result-subtitle" id="result-subtitle"></div>
+
+    <div class="review" id="review-list"></div>
+
+    <button class="restart-btn" onclick="restartQuiz()">🔄 दोबारा खेलें</button>
+  </div>
+
+</div>
+
+<footer>हिंदी गणित क्विज़ · Vercel पर होस्ट करें · drsmritipsingh@gmail.com</footer>
+
+<script>
+  const questions = [
+    {
+      q: "यदि किसी संख्या का 25% = 75 हो, तो वह संख्या क्या है?",
+      opts: ["200", "300", "250", "400"],
+      ans: 1,
+      exp: "25% × x = 75 → x = 75 ÷ 0.25 = 300"
+    },
+    {
+      q: "एक दुकानदार ने ₹500 में एक वस्तु खरीदी और ₹650 में बेची। उसका लाभ प्रतिशत क्या है?",
+      opts: ["25%", "20%", "30%", "15%"],
+      ans: 2,
+      exp: "लाभ = 150, लाभ% = (150/500)×100 = 30%"
+    },
+    {
+      q: "1 से 10 तक की सभी सम संख्याओं का योग कितना है?",
+      opts: ["25", "20", "30", "55"],
+      ans: 2,
+      exp: "2+4+6+8+10 = 30"
+    },
+    {
+      q: "एक त्रिभुज के तीनों कोणों का योग कितना होता है?",
+      opts: ["90°", "270°", "360°", "180°"],
+      ans: 3,
+      exp: "किसी भी त्रिभुज के तीनों कोणों का योग सदैव 180° होता है।"
+    },
+    {
+      q: "√144 का मान क्या है?",
+      opts: ["11", "14", "12", "13"],
+      ans: 2,
+      exp: "12 × 12 = 144, इसलिए √144 = 12"
+    },
+    {
+      q: "यदि 5x − 3 = 22, तो x का मान क्या होगा?",
+      opts: ["4", "5", "3", "6"],
+      ans: 1,
+      exp: "5x = 25 → x = 5"
+    },
+    {
+      q: "एक आयत की लंबाई 12 cm और चौड़ाई 8 cm है। उसका क्षेत्रफल कितना होगा?",
+      opts: ["80 cm²", "96 cm²", "40 cm²", "100 cm²"],
+      ans: 1,
+      exp: "क्षेत्रफल = लंबाई × चौड़ाई = 12 × 8 = 96 cm²"
+    },
+    {
+      q: "3/4 + 1/2 का मान क्या है?",
+      opts: ["1", "5/4", "4/6", "7/8"],
+      ans: 1,
+      exp: "3/4 + 2/4 = 5/4"
+    },
+    {
+      q: "100 से 200 के बीच कितनी अभाज्य संख्याएं (prime numbers) हैं?",
+      opts: ["19", "21", "17", "23"],
+      ans: 1,
+      exp: "100–200 के बीच 21 अभाज्य संख्याएं हैं।"
+    },
+    {
+      q: "किसी वृत्त की त्रिज्या 7 cm है। उसका क्षेत्रफल कितना होगा? (π = 22/7 लें)",
+      opts: ["154 cm²", "144 cm²", "132 cm²", "176 cm²"],
+      ans: 0,
+      exp: "क्षेत्रफल = π × r² = (22/7) × 49 = 154 cm²"
+    }
+  ];
+
+  let current = 0;
+  let score = 0;
+  let answers = [];
+  let timerInterval = null;
+  let timeLeft = 30;
+
+  const letters = ["क", "ख", "ग", "घ"];
+
+  function startQuiz() {
+    document.getElementById('intro-screen').style.display = 'none';
+    document.getElementById('quiz-screen').style.display  = 'block';
+    current = 0; score = 0; answers = [];
+    loadQuestion();
+  }
+
+  function loadQuestion() {
+    clearInterval(timerInterval);
+    timeLeft = 30;
+    updateTimerUI();
+
+    const q = questions[current];
+    const pct = (current / questions.length) * 100;
+
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-label').textContent = current + ' / ' + questions.length;
+    document.getElementById('q-num').textContent = 'प्रश्न ' + (current+1) + ' / ' + questions.length;
+    document.getElementById('q-text').textContent = q.q;
+
+    const fb = document.getElementById('feedback');
+    fb.className = 'feedback';
+    fb.textContent = '';
+
+    const nb = document.getElementById('next-btn');
+    nb.className = 'next-btn';
+
+    const opts = document.getElementById('options');
+    opts.innerHTML = '';
+    q.opts.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'option-btn';
+      btn.innerHTML = `<span class="letter">${letters[i]}</span><span>${opt}</span>`;
+      btn.onclick = () => selectAnswer(i, btn);
+      opts.appendChild(btn);
+    });
+
+    timerInterval = setInterval(tick, 1000);
+  }
+
+  function tick() {
+    timeLeft--;
+    updateTimerUI();
+    if (timeLeft <= 0) {
+      clearInterval(timerInterval);
+      autoExpire();
+    }
+  }
+
+  function updateTimerUI() {
+    const el = document.getElementById('timer');
+    const txt = document.getElementById('timer-text');
+    txt.textContent = timeLeft + ' सेकंड';
+    el.className = 'timer' + (timeLeft <= 10 ? ' warn' : '');
+  }
+
+  function autoExpire() {
+    // disable all buttons
+    document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    answers.push({ chosen: -1, correct: questions[current].ans });
+    const fb = document.getElementById('feedback');
+    fb.textContent = '⏰ समय समाप्त! सही उत्तर: ' + questions[current].opts[questions[current].ans] + ' — ' + questions[current].exp;
+    fb.className = 'feedback wrong show';
+    document.getElementById('next-btn').className = 'next-btn show';
+  }
+
+  function selectAnswer(idx, btn) {
+    clearInterval(timerInterval);
+    document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    const q = questions[current];
+    const correct = q.ans === idx;
+    if (correct) { score++; btn.classList.add('correct'); }
+    else {
+      btn.classList.add('wrong');
+      document.querySelectorAll('.option-btn')[q.ans].classList.add('correct');
+    }
+    answers.push({ chosen: idx, correct: q.ans });
+
+    const fb = document.getElementById('feedback');
+    fb.textContent = correct ? '✅ बिल्कुल सही! ' + q.exp : '❌ गलत। ' + q.exp;
+    fb.className = 'feedback ' + (correct ? 'correct' : 'wrong') + ' show';
+    document.getElementById('next-btn').className = 'next-btn show';
+  }
+
+  function nextQuestion() {
+    current++;
+    if (current >= questions.length) { showResult(); }
+    else { loadQuestion(); }
+  }
+
+  function showResult() {
+    document.getElementById('quiz-screen').style.display = 'none';
+    const rs = document.getElementById('result-screen');
+    rs.className = 'show';
+
+    const pct = (score / questions.length) * 100;
+    document.getElementById('score-ring').style.setProperty('--pct', pct + '%');
+    document.getElementById('score-num').textContent = score;
+
+    let title, sub;
+    if (score === 10)     { title = "🏆 अद्भुत! पूर्ण अंक!";  sub = "आपने सभी 10 प्रश्न सही किए — शानदार!"; }
+    else if (score >= 8)  { title = "🎉 बहुत बढ़िया!";          sub = "आप गणित में बहुत माहिर हैं!"; }
+    else if (score >= 6)  { title = "👍 अच्छा प्रयास!";         sub = "थोड़ा और अभ्यास करें, आप कर सकते हैं!"; }
+    else if (score >= 4)  { title = "📖 और अभ्यास करें";        sub = "हार मत मानिए — अभ्यास से परिपूर्णता आती है।"; }
+    else                  { title = "💪 कोशिश जारी रखें!";      sub = "दोबारा प्रयास करें — आप ज़रूर सुधरेंगे!"; }
+
+    document.getElementById('result-title').textContent = title;
+    document.getElementById('result-subtitle').textContent = sub;
+
+    const rl = document.getElementById('review-list');
+    rl.innerHTML = '<h3 style="margin-bottom:14px;font-size:1rem;color:var(--primary)">📋 समीक्षा</h3>';
+    questions.forEach((q, i) => {
+      const a = answers[i];
+      const isCorrect = a.chosen === a.correct;
+      const div = document.createElement('div');
+      div.className = 'review-item ' + (isCorrect ? 'review-correct' : 'review-wrong');
+      const chosenText = a.chosen === -1 ? 'समय समाप्त' : q.opts[a.chosen];
+      div.innerHTML = `
+        <div class="r-q">${i+1}. ${q.q}</div>
+        <div class="r-a">
+          आपका उत्तर: <span class="${isCorrect ? 'ok' : 'err'}">${chosenText}</span>
+          ${!isCorrect ? ' · सही उत्तर: <span class="ok">' + q.opts[q.ans] + '</span>' : ''}
+        </div>`;
+      rl.appendChild(div);
+    });
+  }
+
+  function restartQuiz() {
+    document.getElementById('result-screen').className = '';
+    document.getElementById('result-screen').style.display = '';
+    document.getElementById('intro-screen').style.display = 'block';
+  }
+</script>
+</body>
+</html>
